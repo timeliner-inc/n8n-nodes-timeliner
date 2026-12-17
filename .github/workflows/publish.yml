@@ -1,0 +1,70 @@
+# Publishes n8n-nodes-timeliner to npm, with an npm provenance statement, on every version tag push.
+#
+# n8n verifies only packages published from GitHub Actions with an npm provenance statement (since
+# May 1 2026), and npm makes provenance only for a public repository, which is why the package is
+# published from this repository.
+#
+# It is n8n's own template (@n8n/node-cli 1.3.0, `n8n-node release --init-workflow`) rendered for pnpm,
+# with one step added: pnpm/action-setup before setup-node, which reads the pnpm version from
+# package.json's packageManager field (setup-node's pnpm cache needs pnpm installed first).
+#
+# How it publishes: `pnpm run release` runs `n8n-node release`, which in GitHub Actions runs lint, then
+# build, then `npm publish` with RELEASE_MODE=true and NPM_CONFIG_PROVENANCE=true. Outside Actions,
+# `prepublishOnly` (`n8n-node prerelease`) refuses a publish, so a version can never go out without
+# provenance from someone's machine.
+#
+# npm authentication, one of:
+#   A. Trusted publishing (OIDC, no secret): on npmjs.com, the package's Settings → Trusted Publisher →
+#      GitHub Actions, with this repository's owner and name and workflow file publish.yml, and under
+#      Allowed actions also allow direct `npm publish` (a configuration created after Sep 3 2026 allows
+#      only `npm stage publish` unless it is ticked, and the release runs `npm publish`). Delete the
+#      NPM_TOKEN secret first, so the run can only sign in this way, then push the next version tag
+#      within 2 days: npm expires a configuration that has not published by then.
+#      npm offers this only for a package that already exists, so the FIRST version uses B.
+#   B. A short-lived granular npm token with Read and write (publish and stage) permission on All
+#      Packages (a stage-only token cannot publish; All Packages also covers a name not published yet),
+#      with Bypass two-factor authentication ticked (npm requires 2FA or a bypass-2FA token to create
+#      and publish packages), saved as the repository secret NPM_TOKEN. npm removes direct publishing with granular tokens in January
+#      2027. Revoke the token once a tag push has published through A.
+#
+# Release: raise "version" in package.json, commit, then push a tag with exactly that version, e.g.
+#   git tag 0.1.0 && git push origin 0.1.0
+
+name: Publish
+
+on:
+  push:
+    tags:
+      - '*.*.*'
+
+jobs:
+  publish:
+    name: Publish to npm
+    runs-on: ubuntu-latest
+
+    permissions:
+      # Required to mint the OIDC token npm uses for the provenance statement (and for option A).
+      id-token: write
+      contents: read
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up pnpm
+        uses: pnpm/action-setup@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 'lts/*'
+          cache: 'pnpm'
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Release
+        run: |
+          [ -n "$NPM_TOKEN" ] && npm config set //registry.npmjs.org/:_authToken "$NPM_TOKEN"
+          pnpm run release
+        env:
+          NPM_TOKEN: ${{ secrets.NPM_TOKEN }}

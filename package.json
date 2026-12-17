@@ -1,0 +1,65 @@
+{
+  "name": "n8n-nodes-timeliner",
+  "version": "0.1.0",
+  "description": "Timeliner for n8n: create tasks, upload versions for review, add comments and move statuses, and start workflows from Timeliner events.",
+  "license": "MIT",
+  "homepage": "https://timeliner.io/docs/api",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/timeliner-inc/n8n-nodes-timeliner.git"
+  },
+  "bugs": {
+    "url": "https://github.com/timeliner-inc/n8n-nodes-timeliner/issues"
+  },
+  "keywords": [
+    "n8n-community-node-package",
+    "timeliner",
+    "video review",
+    "approval",
+    "agency"
+  ],
+  "author": {
+    "name": "Timeliner",
+    "email": "contact@timeliner.io"
+  },
+  "engines": {
+    "node": ">=22.18"
+  },
+  "packageManager": "pnpm@11.9.0",
+  "scripts": {
+    "build": "n8n-node build",
+    "lint": "n8n-node lint",
+    "lint:fix": "n8n-node lint --fix",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "prepublishOnly": "n8n-node prerelease",
+    "release": "n8n-node release"
+  },
+  "files": [
+    "dist"
+  ],
+  "publishConfig": {
+    "access": "public"
+  },
+  "n8n": {
+    "n8nNodesApiVersion": 1,
+    "strict": true,
+    "credentials": [
+      "dist/credentials/TimelinerApi.credentials.js"
+    ],
+    "nodes": [
+      "dist/nodes/Timeliner/Timeliner.node.js",
+      "dist/nodes/TimelinerTrigger/TimelinerTrigger.node.js"
+    ]
+  },
+  "devDependencies": {
+    "@n8n/node-cli": "1.3.0",
+    "@types/node": "22.20.5",
+    "eslint": "9.29.0",
+    "n8n-workflow": "3.3.0",
+    "prettier": "3.6.2",
+    "typescript": "5.9.3"
+  },
+  "peerDependencies": {
+    "n8n-workflow": "*"
+  }
+}

@@ -1,0 +1,43 @@
+# This repository holds one package. pnpm reads the settings below for every
+# command run here. Never add --ignore-workspace: pnpm would then skip this
+# file, and the release-age rule with it.
+packages: []
+
+# Supply-chain rule: never resolve a version younger than 14 days
+# (14 * 24 * 60 minutes), which the exact pins in package.json meet too.
+minimumReleaseAge: 20160
+# One exact exception: cross-spawn 7.1.1 is the fix the security floor below
+# requires (SNYK-JS-CROSSSPAWN-23184491/-23184493/-23184495) and was younger
+# than 14 days when it was pinned.
+minimumReleaseAgeExclude:
+  - 'cross-spawn@7.1.1'
+
+# Install first when node_modules is missing or stale, so a script works on a
+# fresh checkout exactly as it does on a set-up one.
+verifyDepsBeforeRun: install
+
+# No dependency's install script is needed to type-check, lint or build this
+# package: the native modules n8n-workflow pulls in (ssh2, cpu-features,
+# isolated-vm) run only inside n8n itself, which installs its own copy, and the
+# lint plugin's script only builds its own sources. Refusing them keeps a
+# `pnpm install` here from compiling native code.
+allowBuilds:
+  cpu-features: false
+  eslint-plugin-n8n-nodes-base: false
+  isolated-vm: false
+  ssh2: false
+
+# Security floors for packages in this tree, each set at the version that
+# fixes a published advisory. axios, qs and cross-spawn resolved under their
+# floor without these; the rest already resolve above it, and the floors keep a
+# later re-resolution from going back under it.
+overrides:
+  postcss: ^8.5.19
+  brace-expansion@1: ^1.1.20
+  brace-expansion@5: ^5.0.11
+  axios: ^1.21.0
+  qs: ^6.16.1
+  nanoid@3: ^3.3.17
+  js-yaml@4: ^4.3.2
+  follow-redirects: ^1.16.2
+  cross-spawn@7: ^7.1.1
